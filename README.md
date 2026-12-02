@@ -10,7 +10,9 @@ p_{draw} = P(H_x = A_y) = \sum_{h=0}^{\infty} P(H_x=h)P(A_y=h)
 ```math
 p_{away\_win} = P(H_x < A_y) = \sum_{a=1}^{\infty}\sum_{h=0}^{a-1}P(H_x=h)P(A_y=a)
 ```
-We also predict i-j as the score where $(i,j) = \underset{b,c \geq 0}{\arg\max}\; P(H_x=b)P(A_y=c)$.
+We also predict i-j as the score where $$(i,j) = \underset{b,c \geq 0}{\arg\max}\; P(H_x=b)P(A_y=c)$$.
+
+On the validation set we achieved 60% accuracy and 11% accuracy on winner prediction and score prediction respectively. On the test set we achieved 47% accuracy and 11% accuracy.
 
 # Modelling decisions
 After some EDA, it looked as if the home goals and away goals each had mean $\approx$ variance on a team-by-team basis, and the number of goals formed a right-skewed distribution. This suggested that Poisson regression may be a useful model here. Some teams had very little data, having only been in the Premier League for one or two seasons. This lead to overfitting so to combat this teams with less than 2 seasons worth of data were collated into one pooled team. Also, as recent data is more useful in predicting a team's performance to different types of time-based weighted were applied. First, when calculating the rolling averages an exponentially weighted moving average was calculated meaning matches closer to the match date has more impact on the average. Secondly, when training the poisson regressors sample weighting was applied to each data point, with exponentially decreasing weight as we move away from the final game of the 2022/23 season. The halflives of the weightings are selected as hyperparameters. 
@@ -26,16 +28,12 @@ Effort was made to prevent data leakage by not taking any averages across the wh
 3) Assumption that each match is independent given the features. This is needed for use to use a Poisson regression, and although there are likely some factors influencing datapoints which aren't captured by the features (e.g fatigue, games in Europe) this is still a reasonable assumption
 
 # Potential improvements to the model
-Potential improvments:
-1) A better way of filling NAs. At the moment, it just puts in 0 which would represent very bad form. The Nas occur the first time the team appears in the data, as the rolling averages have nothing to go off. Potentially, get the season before my data starts and use average from there? For newly promoted teams later on, would be good to use the average from another promoted team season before => want to only use data from before the game to prevent data leakage. 
-2) Trim down training dataset, as early data has virtually on bearing on the model due to the weighting (and probably shouldn't as it's not really relevant). 
+1) Use a better way of filling NAs which appear when calculating the rolling averages for the first match each team plays. At the moment, we fill in 0 which would represent very bad form despite this not necessarily being the case. It would be better to get the season before my data starts and use average from there, or for when newly promoted teams appear later on, we could use the average from another promoted team season before. (important to only use data from before the game to prevent data leakage). 
+2) Trim down the training dataset, as early data has virtually no bearing on the model due to the weighting (and probably shouldn't as it's not really relevant).
+3) Removing the first assumption and calculating the probabilities using the joint distribution instead.
 
-
-potential reasons for poor performance on 2024/25 compared to the validation set and things to look into that may improve it
-
--> Obvs tuned on validation set, but even before hyperparamets tuning was getting around 51/52% accuraccy
-
--> Was far more draws in 24/25 (30%) compared to 23/24 (21%) [maybe do confusion matrix to see where the errors were made]
+The test accuracy achieved beat the basic benchmarks but was still not great, and much lower than the accuracy achieved on the validation set. Of course, this would naturally be higher but even before hyperparameter tuning I was achieving ~52% accuracy. Some potentialy reasons for this poorer performance could be:
+1)There was far more draws in 24/25 (30%) compared to 23/24 (21%) [maybe do confusion matrix to see where the errors were made]
 
 -> Potentially a more unpredictable season? more upsets? 
 -> cross validation instead, as time is importnant
@@ -43,8 +41,6 @@ potential reasons for poor performance on 2024/25 compared to the validation set
 -> Home advantange is on a downward trend https://www.skysports.com/football/news/13371530/mohamed-salahs-brilliance-fast-breaks-on-the-rise-the-end-of-the-big-six-premier-league-trends-of-the-season 
 potentially an impact?
 
-Work that I could do in the future:
-1) Would be interesting to create a league table based on my results and compare to the actual one. Any teams particuarly favoured / unfavoured
-2) Could probably use less data to train, given the weighting the 2000/01 data is going to be effectively useless. Might be interesting to see how little you can use to still get this accuracy
-3) Could find a better way of filling the NAs, and see if that improves the model. Currently, I jsut set it to 0, but this gives the impression the team just has horrible form. It would be better to fill with an average of the league / newly promoted teams (using only previous data of course to prevent leakage)
-4) See if there are any interesting proxies for how unpredictable a season is. a way to measure upsets? 
+# Future work to expand on this project
+1) Create a league table based on my results and compare to the actual one. How accurate is the model over a whole season? Are there any teams in favoured?
+2) See if there are any interesting proxies for how unpredictable a season is and how hard it is to predict games. Some seasons are likely to be a lot less predictable than others. Could see if there is a way to measure whether a game would be considered an upset, taking into account recent form? 
